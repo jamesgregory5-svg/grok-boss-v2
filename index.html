@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>if (/github\.io$/.test(location.hostname)) location.replace("https://grok-boss-v2.web.app/" + location.pathname.replace(/^\/grok-boss-v2\/?/, "") + location.search + location.hash);</script>
+  <script src="auth.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Grok Boss v2</title>
@@ -332,7 +334,7 @@
 
     <section class="card auth" id="auth-panel">
       <h2>Sign in</h2>
-      <p class="lead">Sign in with your Grok Games owner account. This panel never shows or stores passwords.</p>
+      <p class="lead">Sign in with the same username and password you use on the Grok Games hub (not your GitHub username). This panel never shows or stores passwords.</p>
       <form id="auth-form">
         <label>Username
           <input id="user" name="username" type="text" autocomplete="username" required maxlength="20" spellcheck="false">
@@ -402,15 +404,11 @@
     </section>
   </div>
 
-  <script src="firebase-config.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-database-compat.js"></script>
 <script>
     const ZONE = "America/New_York";
     const EMAIL_DOMAIN = "users.grok-games-hub.web.app";
     const ADMIN_UID = "Mv5DlgpDkKdNcAo2ET19icf67ho1";
+    function bootBoss() {
     const authPanel = document.getElementById("auth-panel");
     const denied = document.getElementById("denied");
     const panel = document.getElementById("panel");
@@ -421,7 +419,6 @@
     const errorEl = document.getElementById("error");
     const submitBtn = document.getElementById("submit");
 
-    const app = firebase.initializeApp(window.GG_FIREBASE_CONFIG);
     const auth = firebase.auth();
     const db = firebase.firestore();
     const rtdb = firebase.database();
@@ -949,15 +946,20 @@
     form.addEventListener("submit", async function (ev) {
       ev.preventDefault();
       errorEl.textContent = "";
+      const uname = String(document.getElementById("user").value || "").trim();
+      if (/^jamesgregory5(-svg)?$/i.test(uname)) {
+        errorEl.textContent = "Use your Grok Games hub username, not your GitHub username.";
+        return;
+      }
       submitBtn.disabled = true;
       try {
-        await auth.signInWithEmailAndPassword(accountEmail(document.getElementById("user").value), document.getElementById("pass").value);
+        await GrokAuth.signIn(uname, document.getElementById("pass").value);
       } catch (err) {
         const code = err && err.code;
-        if (/CONFIGURATION_NOT_FOUND/i.test((err && err.message) || "") || code === "auth/configuration-not-found") {
-          errorEl.textContent = "Online sign-in is not enabled yet in the Firebase project. In the Firebase console, open Authentication, click Get started, enable Email/Password, and do not upgrade to Identity Platform or add billing.";
-        } else if (code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-credential" || code === "auth/invalid-login-credentials") {
-          errorEl.textContent = "Incorrect username or password.";
+        if (/CONFIGURATION_NOT_FOUND/i.test((err && err.message) || "") || code === "auth/configuration-not-found" || code === "UNAVAILABLE") {
+          errorEl.textContent = "Online sign-in is not available right now. Try again in a little while.";
+        } else if (code === "BAD_PASSWORD" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-credential" || code === "auth/invalid-login-credentials") {
+          errorEl.textContent = "Incorrect username or password. Use the same username you sign into the Grok Games hub with, not your GitHub name.";
         } else {
           errorEl.textContent = (err && err.message) ? err.message : "Could not sign in.";
         }
@@ -967,9 +969,15 @@
       }
     });
 
-    signoutBtn.addEventListener("click", function () { auth.signOut(); });
+    signoutBtn.addEventListener("click", function () { GrokAuth.signOut(); });
     document.getElementById("reload").addEventListener("click", function () { loadUsers().catch(function () {}); });
     auth.onAuthStateChanged(function (user) { afterAuth(user); });
+    }
+    if (window.GrokAuth && GrokAuth.whenReady) {
+      GrokAuth.whenReady().then(bootBoss);
+    } else {
+      document.getElementById("error").textContent = "Could not load sign-in. Refresh and try again.";
+    }
   </script>
 </body>
 </html>
