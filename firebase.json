@@ -9,7 +9,14 @@
       ".git/**",
       ".github/**",
       "README.md",
-      "firebase-debug.log"
+      "firebase-debug.log",
+      "auth.js",
+      "firebase-config.js"
+    ],
+    "redirects": [
+      { "source": "/set-password", "destination": "https://grok-games-v2.web.app/boss/set-password/", "type": 302 },
+      { "source": "/set-password/**", "destination": "https://grok-games-v2.web.app/boss/set-password/", "type": 302 },
+      { "source": "**", "destination": "https://grok-games-v2.web.app/boss/", "type": 302 }
     ],
     "headers": [
       {
